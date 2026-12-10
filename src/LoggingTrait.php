@@ -18,8 +18,23 @@ trait LoggingTrait
      */
     protected string $logsPath = '';
 
+    /**
+     * Logs a call as two files under {@see self::$logsPath} and, when the class logs exchanges
+     * ({@see \Uiskz\Travel\Logging\ExchangeLoggingTrait}), as an exchange too: a package that
+     * logs this way is in the application log without changes. Bodies reach this method as
+     * the caller has masked them; the exchange log masks them again.
+     * New code logs with logExchange(), which also keeps the URL, the status and the duration.
+     */
     public function logRequestResponse(string $tag, string $request, string $response): void
     {
+        if (method_exists($this, 'logExchange')) {
+            $this->logExchange(new \Uiskz\Travel\Logging\Exchange(
+                operation: $tag,
+                requestBody: $request,
+                responseBody: $response,
+            ));
+        }
+
         if (empty($this->logsPath)) {
             return;
         }

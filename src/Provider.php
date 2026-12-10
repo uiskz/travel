@@ -4,18 +4,25 @@ declare(strict_types=1);
 namespace Uiskz\Travel;
 
 
+use Psr\Log\LoggerAwareInterface;
 use ReflectionProperty;
+use Uiskz\Travel\Logging\ExchangeLoggingTrait;
 
 /**
- * Base travel provider with config loading feature
+ * Base travel provider with config loading feature.
+ *
+ * Supplier calls are logged with {@see ExchangeLoggingTrait::logExchange()} to the PSR-3 logger
+ * given in the config (`logger`); providers add {@see \Uiskz\Travel\Logging\HttpExchangeTrait}
+ * for uiskz/http-client and {@see \Uiskz\Travel\Logging\SoapExchangeTrait} for SoapClient.
  * @author Dmitriy Gritsenko <dg@uis.kz>
  * @package Uiskz\Travel
  * @version 1.0.0
  */
-class Provider
+class Provider implements LoggerAwareInterface
 {
 
     use LoggingTrait;
+    use ExchangeLoggingTrait;
 
     const string MODE_TEST = 'test';
 
@@ -66,6 +73,22 @@ class Provider
     public function getName(): ?string
     {
         return $this->name;
+    }
+
+    /**
+     * The provider as the package knows it, logged with every exchange. The application adds
+     * the same keys from its own records, which win.
+     *
+     * @return array<string, mixed>
+     */
+    protected function exchangeLogContext(): array
+    {
+        return [
+            'provider_class' => static::class,
+            'provider_id' => $this->providerID,
+            'provider_name' => $this->name,
+            'mode' => $this->mode,
+        ];
     }
 
     /**
